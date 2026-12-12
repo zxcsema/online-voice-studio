@@ -1,0 +1,44 @@
+spring:
+  task:
+    scheduling:
+      pool:
+        size: 4
+  mvc:
+    problemdetails:
+      enabled: true
+  servlet:
+    multipart:
+      max-file-size: 500MB
+      max-request-size: 501MB
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+    consumer:
+      auto-offset-reset: earliest
+    listener:
+      ack-mode: record
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://postgres:5432/studio}
+    username: studio
+    password: ${DATABASE_PASSWORD:studio_demo}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${studio.oauth2.issuer-uri}
+          jwk-set-uri: ${studio.oauth2.internal-issuer-uri}/protocol/openid-connect/certs
+          audiences:
+            - studio-demo-api
+
+studio:
+  oauth2:
+    frontend-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
+    issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8281/realms/studio-demo}
+    internal-issuer-uri: ${KEYCLOAK_INTERNAL_ISSUER_URI:http://keycloak:8080/realms/studio-demo}
+    client-secret: ${OAUTH2_CLIENT_SECRET:studio-backend-local-demo}
+
+server:
+  shutdown: graceful

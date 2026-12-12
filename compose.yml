@@ -1,0 +1,163 @@
+name: online-voice-studio-demo
+
+services:
+  postgres:
+    image: postgres:17.7-alpine
+    environment:
+      POSTGRES_USER: studio
+      POSTGRES_PASSWORD: studio_demo
+      POSTGRES_DB: studio
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/create-keycloak-db.sql:/docker-entrypoint-initdb.d/01-keycloak.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "studio", "-d", "studio"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.5.7
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: studio
+      KC_DB_PASSWORD: studio_demo
+      KC_HOSTNAME: ${KEYCLOAK_ORIGIN:-http://localhost:8281}
+      KC_HEALTH_ENABLED: "true"
+      OAUTH2_CLIENT_SECRET: ${OAUTH2_CLIENT_SECRET:-studio-backend-local-demo}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
+    ports:
+      - "127.0.0.1:8281:8080"
+    volumes:
+      - ./infra/keycloak/studio-demo-realm.json:/opt/keycloak/data/import/studio-demo-realm.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000;
+          printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3;
+          read -r status <&3;
+          [[ $$status == *" 200 "* ]]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms128m -Xmx256m
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+
+  minio:
+    image: cgr.dev/chainguard/minio@sha256:304e0bbeb70a9aa0c40ff26d5a9c0a24296019c6d326ba8b75214fb73441d6e9
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${STORAGE_ACCESS_KEY:-studio-media}
+      MINIO_ROOT_PASSWORD: ${STORAGE_SECRET_KEY:-studio-media-demo}
+    volumes:
+      - minio_data:/data
+    ports:
+      - "127.0.0.1:9000:9000"
+
+  backend:
+    build: &backend_build
+      context: ./backend
+      target: backend
+    environment:
+      <<: &storage
+        STORAGE_ENDPOINT: http://minio:9000
+        STORAGE_PUBLIC_ENDPOINT: ${STORAGE_PUBLIC_ENDPOINT:-http://localhost:9000}
+        STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:-studio-media}
+        STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:-studio-media-demo}
+      OAUTH2_CLIENT_SECRET: ${OAUTH2_CLIENT_SECRET:-studio-backend-local-demo}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ORIGIN:-http://localhost:8281}/realms/studio-demo
+      STUDIO_PREMIERE_CLOCK_ENABLED: "false"
+    ports:
+      - "127.0.0.1:8280:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    healthcheck: &backend_health
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 30s
+
+  premiere-controller:
+    build: *backend_build
+    healthcheck: *backend_health
+    environment:
+      <<: *storage
+      SPRING_FLYWAY_ENABLED: "false"
+      SPRING_KAFKA_LISTENER_AUTO_STARTUP: "false"
+      STUDIO_PRODUCTION_DELIVERY_ENABLED: "false"
+      STUDIO_PREMIERE_DELIVERY_ENABLED: "false"
+      STUDIO_PREMIERE_EVENTS_ENABLED: "false"
+      STUDIO_PREMIERE_CLOCK_ENABLED: "true"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  media-worker:
+    build:
+      context: ./backend
+      target: worker
+    environment: *storage
+    depends_on:
+      kafka:
+        condition: service_healthy
+      minio:
+        condition: service_started
+      backend:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  postgres_data:
+  kafka_data:
+  minio_data:

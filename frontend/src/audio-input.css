@@ -1,0 +1,47 @@
+.take-guide-frame {
+  position: relative;
+  min-width: 0;
+}
+.take-guide-frame:empty {
+  display: none;
+}
+.take-guide .take-caption {
+  position: absolute;
+  inset: auto 10px 10px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  text-align: center;
+  font-size: clamp(15px, 2.2vw, 22px);
+  font-weight: 680;
+  line-height: 1.4;
+  white-space: normal;
+  color: #f7f6ff;
+  background: #0b0b17e8;
+}
+.take-guide-frame:not(:has(video)) .take-caption {
+  position: static;
+}
+.take-caption-word {
+  padding: 1px 3px 2px;
+  border-radius: 4px;
+  color: #171029;
+  background: #d6c9ff;
+}
+.take-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.take-progress strong {
+  color: var(--ink);
+}
+.take-progress progress {
+  flex: 1 1 90px;
+}
+.take-progress span {
+  font-variant-numeric: tabular-nums;
+}

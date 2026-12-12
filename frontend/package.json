@@ -1,0 +1,17 @@
+{
+  "name": "online-voice-studio-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "hls.js": "1.7.4",
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
+  },
+  "devDependencies": {
+    "vite": "7.3.8"
+  }
+}

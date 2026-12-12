@@ -1,0 +1,37 @@
+.script-import-source {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+}
+
+.script-import-source .text-link {
+  align-self: flex-end;
+  padding-block: 9px;
+}
+
+.script-review {
+  gap: 17px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.script-fields {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.script-line {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.script-line-options {
+  align-items: end;
+}
+
+.script-line-options .check {
+  min-height: 40px;
+}

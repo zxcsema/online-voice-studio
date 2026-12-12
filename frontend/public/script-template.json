@@ -1,0 +1,28 @@
+{
+  "dueAt": null,
+  "characters": [
+    {
+      "key": "narrator",
+      "name": "Рассказчик",
+      "description": "Голос за кадром"
+    }
+  ],
+  "scenes": [
+    {
+      "name": "Пролог",
+      "startMs": 0,
+      "endMs": 2000,
+      "dueAt": null,
+      "lines": [
+        {
+          "character": "narrator",
+          "text": "Всё началось ранним утром.",
+          "startMs": 250,
+          "endMs": 1750,
+          "required": true,
+          "dueAt": null
+        }
+      ]
+    }
+  ]
+}

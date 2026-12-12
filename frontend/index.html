@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="color-scheme" content="light dark" />
+        <meta name="theme-color" content="#f8f9fc" />
+        <script>
+            {
+                let initialTheme;
+                try {
+                    initialTheme = localStorage.getItem("studio-theme");
+                } catch {}
+                if (initialTheme !== "light" && initialTheme !== "dark") {
+                    initialTheme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+                }
+                document.documentElement.dataset.theme = initialTheme;
+                document.querySelector('meta[name="color-scheme"]').content = initialTheme;
+                if (initialTheme === "dark") document.querySelector('meta[name="theme-color"]').content = "#12141d";
+            }
+        </script>
+        <title>OnlineVoiceStudio — студия озвучки</title>
+    </head>
+    <body>
+        <div id="root"></div>
+        <script type="module" src="/src/main.jsx"></script>
+    </body>
+</html>
